@@ -1,0 +1,2575 @@
+{
+  "info": {
+    "_postman_id": "c56f0f73-8730-4aac-8eaf-3d4cf9ab9e14",
+    "name": "Shekhawat FinTrack – Backend API Testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Verified against server/src/routes and validators. Configure only dedicated local test accounts/data. No secrets are embedded."
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /health\nRequired headers: None\nRequest body: None\nRequired role: Public\nExpected success status: 200 when MongoDB connected; 503 when disconnected\nExpected error statuses: 503, 404\nNotes: Read-only database connectivity check."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Bootstrap admin (one-time; run only on dedicated empty test DB)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "ADMIN_SETUP_SECRET",
+                "value": "{{adminSetupSecret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/bootstrap-admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "bootstrap-admin"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Test Admin\",\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"employeeId\": \"{{adminEmployeeId}}\",\n  \"department\": \"Finance\",\n  \"designation\": \"Administrator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /auth/bootstrap-admin\nRequired headers: ADMIN_SETUP_SECRET: {{adminSetupSecret}}; Content-Type: application/json\nRequest body: {\n  \"fullName\": \"Postman Test Admin\",\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"employeeId\": \"{{adminEmployeeId}}\",\n  \"department\": \"Finance\",\n  \"designation\": \"Administrator\"\n}\nRequired role: No token; setup secret required\nExpected success status: 201\nExpected error statuses: 400, 401, 409, 429, 503\nNotes: Only use with disposable/dedicated test database. Never repeat against valuable data."
+          }
+        },
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /auth/login\nRequired headers: Content-Type: application/json\nRequest body: {\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}\nRequired role: Public\nExpected success status: 200\nExpected error statuses: 400, 401, 429"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeds',()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const data=pm.response.json()?.data;if(data?.token)pm.environment.set('adminToken',data.token);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Manager login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /auth/login\nRequired headers: Content-Type: application/json\nRequest body: {\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}\nRequired role: Public\nExpected success status: 200\nExpected error statuses: 400, 401, 429"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeds',()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const data=pm.response.json()?.data;if(data?.token)pm.environment.set('managerToken',data.token);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /auth/login\nRequired headers: Content-Type: application/json\nRequest body: {\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}\nRequired role: Public\nExpected success status: 200\nExpected error statuses: 400, 401, 429"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login succeeds',()=>pm.response.to.have.status(200));",
+                  "if(pm.response.code===200){const data=pm.response.json()?.data;if(data?.token)pm.environment.set('employeeToken',data.token);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"invalid-test-password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /auth/login\nRequired headers: Content-Type: application/json\nRequest body: {\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"invalid-test-password\"\n}\nRequired role: Public\nExpected success status: 401\nExpected error statuses: 400, 429\nNotes: Safe negative case; uses configured test email and deliberately invalid password."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get current authenticated user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /auth/me\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: Any authenticated role\nExpected success status: 200\nExpected error statuses: 401"
+          }
+        },
+        {
+          "name": "Current user without token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /auth/me\nRequired headers: None\nRequest body: None\nRequired role: Public\nExpected success status: 401\nExpected error statuses: 401"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user with invalid token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid.test.token"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /auth/me\nRequired headers: Authorization: Bearer {{token}}\nRequest body: None\nRequired role: Public\nExpected success status: 401\nExpected error statuses: 401"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin – Employee Management",
+      "item": [
+        {
+          "name": "Create test manager",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Test Manager\",\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\",\n  \"employeeId\": \"{{managerEmployeeId}}\",\n  \"department\": \"Finance\",\n  \"designation\": \"Manager\",\n  \"role\": \"MANAGER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /users\nRequired headers: Authorization: Bearer {{adminToken}}; Content-Type: application/json\nRequest body: {\n  \"fullName\": \"Postman Test Manager\",\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\",\n  \"employeeId\": \"{{managerEmployeeId}}\",\n  \"department\": \"Finance\",\n  \"designation\": \"Manager\",\n  \"role\": \"MANAGER\"\n}\nRequired role: ADMIN\nExpected success status: 201\nExpected error statuses: 400, 401, 403, 409"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===201){const id=pm.response.json()?.data?.employee?.id;if(id)pm.environment.set('managerId',id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Test Employee\",\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"employeeId\": \"{{employeeIdValue}}\",\n  \"department\": \"Finance\",\n  \"designation\": \"Analyst\",\n  \"role\": \"USER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /users\nRequired headers: Authorization: Bearer {{adminToken}}; Content-Type: application/json\nRequest body: {\n  \"fullName\": \"Postman Test Employee\",\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\",\n  \"employeeId\": \"{{employeeIdValue}}\",\n  \"department\": \"Finance\",\n  \"designation\": \"Analyst\",\n  \"role\": \"USER\"\n}\nRequired role: ADMIN\nExpected success status: 201\nExpected error statuses: 400, 401, 403, 409"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===201){const id=pm.response.json()?.data?.employee?.id;if(id)pm.environment.set('employeeId',id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List employees with pagination/filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users?page=1&limit=20&role=USER",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "role",
+                  "value": "USER",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /users?page=1&limit=20&role=USER\nRequired headers: Authorization: Bearer {{adminToken}}\nRequest body: None\nRequired role: ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Get employee details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /users/{{employeeId}}\nRequired headers: Authorization: Bearer {{adminToken}}\nRequest body: None\nRequired role: ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404"
+          }
+        },
+        {
+          "name": "Update employee profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{employeeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": \"Finance\",\n  \"designation\": \"Analyst\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /users/{{employeeId}}\nRequired headers: Authorization: Bearer {{adminToken}}; Content-Type: application/json\nRequest body: {\n  \"department\": \"Finance\",\n  \"designation\": \"Analyst\"\n}\nRequired role: ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404"
+          }
+        },
+        {
+          "name": "Change employee status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{employeeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{employeeId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /users/{{employeeId}}/status\nRequired headers: Authorization: Bearer {{adminToken}}; Content-Type: application/json\nRequest body: {\n  \"status\": \"ACTIVE\"\n}\nRequired role: ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404, 409"
+          }
+        },
+        {
+          "name": "Soft-delete test employee (optional; retained as inactive)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{employeeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{employeeId}}"
+              ]
+            },
+            "description": "Method: DELETE\nEndpoint: /users/{{employeeId}}\nRequired headers: Authorization: Bearer {{adminToken}}\nRequest body: None\nRequired role: ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404, 409\nNotes: Optional; use only dedicated test account. This is a soft delete, but do not run against an existing employee."
+          }
+        },
+        {
+          "name": "Employee management forbidden for employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /users\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER receives 403\nExpected success status: 403\nExpected error statuses: 401, 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Expense Management",
+      "item": [
+        {
+          "name": "Submit valid expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman test taxi fare\",\n  \"category\": \"TRAVEL\",\n  \"amount\": 1250.5,\n  \"expenseDate\": \"2026-12-07\",\n  \"description\": \"Dedicated integration test data\",\n  \"vendor\": \"Postman Test Cab\",\n  \"paymentMethod\": \"UPI\",\n  \"receiptNumber\": \"{{testReceiptNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"title\": \"Postman test taxi fare\",\n  \"category\": \"TRAVEL\",\n  \"amount\": 1250.5,\n  \"expenseDate\": \"2026-12-07\",\n  \"description\": \"Dedicated integration test data\",\n  \"vendor\": \"Postman Test Cab\",\n  \"paymentMethod\": \"UPI\",\n  \"receiptNumber\": \"{{testReceiptNumber}}\"\n}\nRequired role: USER\nExpected success status: 201\nExpected error statuses: 400, 401, 403, 500"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===201){const id=pm.response.json()?.data?.expense?.id;if(id)pm.environment.set('expenseId',id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit duplicate candidate (advisory warning check)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman duplicate candidate\",\n  \"category\": \"TRAVEL\",\n  \"amount\": 1250.5,\n  \"expenseDate\": \"2026-12-07\",\n  \"vendor\": \"Postman Test Cab\",\n  \"paymentMethod\": \"UPI\",\n  \"receiptNumber\": \"{{testReceiptNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: {\n  \"title\": \"Postman duplicate candidate\",\n  \"category\": \"TRAVEL\",\n  \"amount\": 1250.5,\n  \"expenseDate\": \"2026-12-07\",\n  \"vendor\": \"Postman Test Cab\",\n  \"paymentMethod\": \"UPI\",\n  \"receiptNumber\": \"{{testReceiptNumber}}\"\n}\nRequired role: USER\nExpected success status: 201 with duplicateWarning when an exact/similar matching test expense exists\nExpected error statuses: 400, 401, 403, 500\nNotes: Run only after submitting matching dedicated test data. Warning does not reject submission."
+          }
+        },
+        {
+          "name": "Submit expense with bill image (optional Cloudinary integration)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Postman test receipt upload",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "OTHER",
+                  "type": "text"
+                },
+                {
+                  "key": "amount",
+                  "value": "1250.50",
+                  "type": "text"
+                },
+                {
+                  "key": "expenseDate",
+                  "value": "2026-12-07",
+                  "type": "text"
+                },
+                {
+                  "key": "paymentMethod",
+                  "value": "UPI",
+                  "type": "text"
+                },
+                {
+                  "key": "billImage",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: multipart/form-data fields (text fields plus optional billImage file)\nRequired role: USER\nExpected success status: 201\nExpected error statuses: 400, 401, 403, 500\nNotes: Choose a synthetic JPEG/PNG/WebP under 5 MB. Requires configured Cloudinary; never attach a real receipt."
+          }
+        },
+        {
+          "name": "Submit invalid expense validation case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"x\",\n  \"category\": \"INVALID\",\n  \"amount\": -1,\n  \"expenseDate\": \"2099-99-99\",\n  \"paymentMethod\": \"UPI\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"title\": \"x\",\n  \"category\": \"INVALID\",\n  \"amount\": -1,\n  \"expenseDate\": \"2099-99-99\",\n  \"paymentMethod\": \"UPI\"\n}\nRequired role: USER\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit expense without authentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Unauthorized test expense\",\n  \"category\": \"OTHER\",\n  \"amount\": 1,\n  \"expenseDate\": \"2026-12-07\",\n  \"paymentMethod\": \"CASH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Content-Type: application/json\nRequest body: {\n  \"title\": \"Unauthorized test expense\",\n  \"category\": \"OTHER\",\n  \"amount\": 1,\n  \"expenseDate\": \"2026-12-07\",\n  \"paymentMethod\": \"CASH\"\n}\nRequired role: Public\nExpected success status: 401\nExpected error statuses: 401"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List personal expenses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses?page=1&limit=10&sortBy=expenseDate&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": false
+                },
+                {
+                  "key": "sortBy",
+                  "value": "expenseDate",
+                  "disabled": false
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses?page=1&limit=10&sortBy=expenseDate&sortOrder=desc\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER, MANAGER, or ADMIN (USER scoped to self)\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Get expense details (owned)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/{{expenseId}}\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER, MANAGER, or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404"
+          }
+        },
+        {
+          "name": "Get another employee expense (isolation check)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/{{otherEmployeeExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "{{otherEmployeeExpenseId}}"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/{{otherEmployeeExpenseId}}\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER; use ID owned by a different test employee\nExpected success status: 404\nExpected error statuses: 400, 401, 404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 404',()=>pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update pending expense",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Postman test taxi fare\",\n  \"amount\": 1300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/{{expenseId}}\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"title\": \"Updated Postman test taxi fare\",\n  \"amount\": 1300\n}\nRequired role: USER (owner; pending only)\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404, 409, 500"
+          }
+        },
+        {
+          "name": "Update with protected field (validation check)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/{{expenseId}}\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"status\": \"APPROVED\"\n}\nRequired role: USER (owner; pending only)\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete pending expense",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/{{expenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "{{expenseId}}"
+              ]
+            },
+            "description": "Method: DELETE\nEndpoint: /expenses/{{expenseId}}\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER (owner; pending only)\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404, 409, 500\nNotes: Hard-deletes a pending expense; run only for test data."
+          }
+        },
+        {
+          "name": "My expense review status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/my/review-status?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "my",
+                "review-status"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/my/review-status?page=1&limit=20\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Expense review history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/{{expenseId}}/review-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "{{expenseId}}",
+                "review-history"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/{{expenseId}}/review-history\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: Any authenticated role; USER scope enforced\nExpected success status: 200\nExpected error statuses: 400, 401, 404"
+          }
+        },
+        {
+          "name": "Submit approval lifecycle expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Submit approval lifecycle expense\",\n  \"category\": \"OTHER\",\n  \"amount\": 321,\n  \"expenseDate\": \"2026-12-07\",\n  \"paymentMethod\": \"CASH\",\n  \"receiptNumber\": \"PST-APPROVE-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\"title\":\"Submit approval lifecycle expense\",\"category\":\"OTHER\",\"amount\":321,\"expenseDate\":\"2026-12-07\",\"paymentMethod\":\"CASH\",\"receiptNumber\":\"PST-APPROVE-001\"}\nRequired role: USER\nExpected success status: 201\nExpected error statuses: 400, 401, 403, 500\nNotes: Dedicated synthetic pending record for Manager approval lifecycle."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===201){const id=pm.response.json()?.data?.expense?.id;if(id)pm.environment.set('approvalExpenseId',id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit rejection lifecycle expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Submit rejection lifecycle expense\",\n  \"category\": \"OTHER\",\n  \"amount\": 321,\n  \"expenseDate\": \"2026-12-07\",\n  \"paymentMethod\": \"CASH\",\n  \"receiptNumber\": \"PST-REJECT-001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /expenses\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\"title\":\"Submit rejection lifecycle expense\",\"category\":\"OTHER\",\"amount\":321,\"expenseDate\":\"2026-12-07\",\"paymentMethod\":\"CASH\",\"receiptNumber\":\"PST-REJECT-001\"}\nRequired role: USER\nExpected success status: 201\nExpected error statuses: 400, 401, 403, 500\nNotes: Dedicated synthetic pending record for Manager rejection lifecycle."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===201){const id=pm.response.json()?.data?.expense?.id;if(id)pm.environment.set('rejectionExpenseId',id);}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Manager – Expense Approvals",
+      "item": [
+        {
+          "name": "View pending approvals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/pending?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "pending"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/review/pending?page=1&limit=20\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "View expense review details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/{{approvalExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "{{approvalExpenseId}}"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/review/{{expenseId}}\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404"
+          }
+        },
+        {
+          "name": "Approve pending expense",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/{{approvalExpenseId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "{{approvalExpenseId}}",
+                "approve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/review/{{expenseId}}/approve\nRequired headers: Authorization: Bearer {{managerToken}}; Content-Type: application/json\nRequest body: {}\nRequired role: MANAGER\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404, 409"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===200){const id=pm.response.json()?.data?.expense?.id;if(id)pm.environment.set('reviewedExpenseId',id);}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject pending expense",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/{{rejectionExpenseId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "{{rejectionExpenseId}}",
+                "reject"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"managerComment\": \"Please attach a readable receipt.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/review/{{expenseId}}/reject\nRequired headers: Authorization: Bearer {{managerToken}}; Content-Type: application/json\nRequest body: {\n  \"managerComment\": \"Please attach a readable receipt.\"\n}\nRequired role: MANAGER\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 404, 409"
+          }
+        },
+        {
+          "name": "Reject without comment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/{{rejectionExpenseId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "{{rejectionExpenseId}}",
+                "reject"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"managerComment\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/review/{{expenseId}}/reject\nRequired headers: Authorization: Bearer {{managerToken}}; Content-Type: application/json\nRequest body: {\n  \"managerComment\": \"   \"\n}\nRequired role: MANAGER\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approval forbidden for employee",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/{{expenseId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "{{expenseId}}",
+                "approve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/review/{{expenseId}}/approve\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {}\nRequired role: USER receives 403\nExpected success status: 403\nExpected error statuses: 401, 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve already reviewed expense",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/review/{{reviewedExpenseId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "review",
+                "{{reviewedExpenseId}}",
+                "approve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: PATCH\nEndpoint: /expenses/review/{{reviewedExpenseId}}/approve\nRequired headers: Authorization: Bearer {{managerToken}}; Content-Type: application/json\nRequest body: {}\nRequired role: MANAGER\nExpected success status: 409\nExpected error statuses: 400, 401, 403, 404, 409"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 409',()=>pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Expense Analytics",
+      "item": [
+        {
+          "name": "Expense analytics summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/analytics/summary?startDate=2026-12-01&endDate=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "analytics",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-31",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/analytics/summary?startDate=2026-12-01&endDate=2026-12-31\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER, MANAGER, or ADMIN (USER scoped to self)\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Category analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/analytics/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "analytics",
+                "categories"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/analytics/categories\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER, MANAGER, or ADMIN (USER scoped to self)\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Monthly analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/analytics/monthly?year=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "analytics",
+                "monthly"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/analytics/monthly?year=2026\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER, MANAGER, or ADMIN (USER scoped to self)\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Employee analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expenses/analytics/employees?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expenses",
+                "analytics",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /expenses/analytics/employees?page=1&limit=20\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Expense report (filtered/paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/expenses?startDate=2026-12-01&endDate=2026-12-31&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-31",
+                  "disabled": false
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/expenses?startDate=2026-12-01&endDate=2026-12-31&page=1&limit=20\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Employee report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/employees?page=1&limit=20&sortBy=totalAmount&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "sortBy",
+                  "value": "totalAmount",
+                  "disabled": false
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/employees?page=1&limit=20&sortBy=totalAmount&sortOrder=desc\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Department report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/departments?page=1&limit=20&sortBy=totalAmount&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "departments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                },
+                {
+                  "key": "sortBy",
+                  "value": "totalAmount",
+                  "disabled": false
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/departments?page=1&limit=20&sortBy=totalAmount&sortOrder=desc\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Monthly report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/monthly?year=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "monthly"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/monthly?year=2026\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Yearly report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/yearly?year=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "yearly"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/yearly?year=2026\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Financial summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/financial-summary?startDate=2026-01-01&endDate=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "financial-summary"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-01-01",
+                  "disabled": false
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-31",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/financial-summary?startDate=2026-01-01&endDate=2026-12-31\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403"
+          }
+        },
+        {
+          "name": "Invalid report filter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/expenses?status=NOT_A_STATUS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "expenses"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "NOT_A_STATUS",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/expenses?status=NOT_A_STATUS\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reports forbidden for employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/expenses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "expenses"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/expenses\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER receives 403\nExpected success status: 403\nExpected error statuses: 401, 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Report Exports",
+      "item": [
+        {
+          "name": "Export expense report CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/expenses/export/csv?startDate=2026-12-01&endDate=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "expenses",
+                "export",
+                "csv"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-31",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/expenses/export/csv?startDate=2026-12-01&endDate=2026-12-31\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200 (text/csv attachment)\nExpected error statuses: 400, 401, 403, 413, 500\nNotes: Compare rows with GET /reports/expenses using identical filters."
+          }
+        },
+        {
+          "name": "Export expense report XLSX",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/expenses/export/excel?startDate=2026-12-01&endDate=2026-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "expenses",
+                "export",
+                "excel"
+              ],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-12-01",
+                  "disabled": false
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-31",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /reports/expenses/export/excel?startDate=2026-12-01&endDate=2026-12-31\nRequired headers: Authorization: Bearer {{managerToken}}\nRequest body: None\nRequired role: MANAGER or ADMIN\nExpected success status: 200 (XLSX attachment)\nExpected error statuses: 400, 401, 403, 413, 500\nNotes: Compare rows with GET /reports/expenses using identical filters."
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Expense Estimator",
+      "item": [
+        {
+          "name": "Estimate travel expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/expense-estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "expense-estimate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originCity\": \"Jaipur\",\n  \"destinationCity\": \"Mumbai\",\n  \"startDate\": \"2027-03-10\",\n  \"endDate\": \"2027-03-12\",\n  \"travellers\": 2,\n  \"hotelCategory\": \"Standard\",\n  \"travelMode\": \"Train\",\n  \"currency\": \"INR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/expense-estimate\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"originCity\": \"Jaipur\",\n  \"destinationCity\": \"Mumbai\",\n  \"startDate\": \"2027-03-10\",\n  \"endDate\": \"2027-03-12\",\n  \"travellers\": 2,\n  \"hotelCategory\": \"Standard\",\n  \"travelMode\": \"Train\",\n  \"currency\": \"INR\"\n}\nRequired role: USER, MANAGER, or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 429, 502, 503\nNotes: Live generation may call configured Gemini provider; coordinate controlled test window."
+          }
+        },
+        {
+          "name": "Estimator invalid input",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/expense-estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "expense-estimate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originCity\": \"Jaipur\",\n  \"destinationCity\": \"Jaipur\",\n  \"startDate\": \"2027-03-10\",\n  \"endDate\": \"2027-03-10\",\n  \"travellers\": 0,\n  \"hotelCategory\": \"Invalid\",\n  \"travelMode\": \"Train\",\n  \"currency\": \"INR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/expense-estimate\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"originCity\": \"Jaipur\",\n  \"destinationCity\": \"Jaipur\",\n  \"startDate\": \"2027-03-10\",\n  \"endDate\": \"2027-03-10\",\n  \"travellers\": 0,\n  \"hotelCategory\": \"Invalid\",\n  \"travelMode\": \"Train\",\n  \"currency\": \"INR\"\n}\nRequired role: Any authenticated role\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estimator without authentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/expense-estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "expense-estimate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originCity\": \"Jaipur\",\n  \"destinationCity\": \"Mumbai\",\n  \"startDate\": \"2027-03-10\",\n  \"endDate\": \"2027-03-12\",\n  \"travellers\": 2,\n  \"hotelCategory\": \"Standard\",\n  \"travelMode\": \"Train\",\n  \"currency\": \"INR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/expense-estimate\nRequired headers: Content-Type: application/json\nRequest body: {\"originCity\":\"Jaipur\",\"destinationCity\":\"Mumbai\",\"startDate\":\"2027-03-10\",\"endDate\":\"2027-03-12\",\"travellers\":2,\"hotelCategory\":\"Standard\",\"travelMode\":\"Train\",\"currency\":\"INR\"}\nRequired role: Authenticated role per route\nExpected success status: 200\nExpected error statuses: 401\nNotes: Missing-authentication negative case."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Expense Insights",
+      "item": [
+        {
+          "name": "Get expense insights",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/expense-insights?period=current-month",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "expense-insights"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "current-month",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /ai/expense-insights?period=current-month\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: USER, MANAGER, or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 429, 502, 503\nNotes: Empty datasets skip Gemini. Live populated-data generation consumes per-user quota."
+          }
+        },
+        {
+          "name": "Insights invalid period",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/expense-insights?period=invalid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "expense-insights"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "invalid",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /ai/expense-insights?period=invalid\nRequired headers: Authorization: Bearer {{employeeToken}}\nRequest body: None\nRequired role: Any authenticated role\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Insights without authentication",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/expense-insights?period=current-month",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "expense-insights"
+              ]
+            },
+            "description": "Method: GET\nEndpoint: /ai/expense-insights?period=current-month\nRequired headers: None\nRequest body: None\nRequired role: Authenticated role per route\nExpected success status: 200\nExpected error statuses: 401\nNotes: Missing-authentication negative case."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Manager Summary",
+      "item": [
+        {
+          "name": "Create manager summary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/manager-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "manager-summary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"current-month\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/manager-summary\nRequired headers: Authorization: Bearer {{managerToken}}; Content-Type: application/json\nRequest body: {\n  \"period\": \"current-month\"\n}\nRequired role: MANAGER or ADMIN\nExpected success status: 200\nExpected error statuses: 400, 401, 403, 429, 502, 503\nNotes: May call Gemini when the dataset is populated. Empty period returns facts without provider call."
+          }
+        },
+        {
+          "name": "Manager summary forbidden for employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/manager-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "manager-summary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"current-month\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/manager-summary\nRequired headers: Authorization: Bearer {{employeeToken}}; Content-Type: application/json\nRequest body: {\n  \"period\": \"current-month\"\n}\nRequired role: USER receives 403\nExpected success status: 403\nExpected error statuses: 401, 403"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Manager summary invalid period",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{managerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/manager-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "manager-summary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/manager-summary\nRequired headers: Authorization: Bearer {{managerToken}}; Content-Type: application/json\nRequest body: {\n  \"period\": \"invalid\"\n}\nRequired role: MANAGER or ADMIN\nExpected success status: 400\nExpected error statuses: 400"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Manager summary without authentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ai/manager-summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ai",
+                "manager-summary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"current-month\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Method: POST\nEndpoint: /ai/manager-summary\nRequired headers: Content-Type: application/json\nRequest body: {\"period\":\"current-month\"}\nRequired role: Authenticated role per route\nExpected success status: 200\nExpected error statuses: 401\nNotes: Missing-authentication negative case."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Missing token returns 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    }
+  ]
+}
