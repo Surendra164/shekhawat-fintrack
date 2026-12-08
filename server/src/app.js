@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
+import { assertApplicationConfiguration, createInitializationMiddleware, initializeApplication } from './config/initializeApplication.js';
 import { API_PREFIX } from './constants/api.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
@@ -22,6 +23,13 @@ app.use(helmet());
 app.use(cors({ origin: env.clientUrl }));
 app.use(express.json({ limit: '1mb' }));
 if (env.nodeEnv === 'development') app.use(morgan('dev'));
+
+// Vercel invokes this exported application directly, so startup work must happen
+// in the request path. The shared promise makes concurrent and warm requests cheap.
+app.use(createInitializationMiddleware({
+  initialize: initializeApplication,
+  assertConfiguration: assertApplicationConfiguration
+}));
 
 app.use(API_PREFIX, healthRoutes);
 app.use(`${API_PREFIX}/auth`, authRoutes);
